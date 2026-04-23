@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -sk -u admin:bc31c9a6-9ff0-11ec-9587-00155d1b0702 https://104.198.38.80/api/v2/status)",
+      "Bash(curl -sk -u admin:bc31c9a6-9ff0-11ec-9587-00155d1b0702 \"https://104.198.38.80/katello/api/v2/repositories?content_type=file&per_page=50\")",
+      "Bash(curl -sk -u admin:bc31c9a6-9ff0-11ec-9587-00155d1b0702 \"https://104.198.38.80/katello/api/v2/products?per_page=50&organization_id=1\")",
+      "Bash(curl -sk -u admin:bc31c9a6-9ff0-11ec-9587-00155d1b0702 \"https://104.198.38.80/katello/api/v2/organizations/1/environments?per_page=50\")",
+      "Bash(python3 -c \"import sys,json; data=json.load\\(sys.stdin\\); [print\\(f'  id={e[\\\\\"id\\\\\"]} name={e[\\\\\"name\\\\\"]}'\\) for e in data['results']]\")",
+      "Bash(curl -sk -u admin:bc31c9a6-9ff0-11ec-9587-00155d1b0702 \"https://104.198.38.80/katello/api/v2/content_views?per_page=50&organization_id=1\")",
+      "Bash(python3 -c \"import sys,json; data=json.load\\(sys.stdin\\); [print\\(f'  id={cv[\\\\\"id\\\\\"]} name={cv[\\\\\"name\\\\\"]} composite={cv.get\\(\\\\\"composite\\\\\",False\\)}'\\) for cv in data['results']]\")",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(f'Product created: id={d[\\\\\"id\\\\\"]} name={d[\\\\\"name\\\\\"]}'\\)\")",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(f'Repo: id={d[\\\\\"id\\\\\"]} name={d[\\\\\"name\\\\\"]}'\\)\")",
+      "Bash(openssl req *)",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(f'CV created: id={d[\\\\\"id\\\\\"]} name={d[\\\\\"name\\\\\"]}'\\)\")",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(f'Publish task: id={d.get\\(\\\\\"id\\\\\",\\\\\"unknown\\\\\"\\)} state={d.get\\(\\\\\"state\\\\\",\\\\\"unknown\\\\\"\\)}'\\)\")",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(f'Task state={d[\\\\\"state\\\\\"]} result={d[\\\\\"result\\\\\"]}'\\)\")",
+      "Bash(python3 -c ' *)",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(f'Promote to Prod: state={d.get\\(\\\\\"state\\\\\",\\\\\"unknown\\\\\"\\)}'\\)\" sleep 8)",
+      "Bash(/opt/homebrew/bin/npm init *)",
+      "Bash(/opt/homebrew/bin/npm install *)",
+      "Bash(/opt/homebrew/bin/node capture-screenshots.js)",
+      "Bash(/opt/homebrew/bin/node test-presentation.js)",
+      "Bash(/opt/homebrew/bin/node test-logo.js)",
+      "Bash(curl -sL \"https://www.redhat.com/rhdc/managed-files/Brand_Standars-Red_Hat-_color_on-black.svg\" -o /tmp/rh-logo-dark.svg)",
+      "Bash(curl -sL \"https://www.redhat.com/rhdc/managed-files/rhb-logos-red_hat_logo-hero_image_1.svg\" -o /tmp/rh-logo-hero-dark.svg)",
+      "Bash(curl -sL \"https://static.redhat.com/libs/redhat/brand-assets/2/corp/logo--on-dark.svg\" -o /tmp/rh-logo-static-dark.svg)",
+      "Edit(~/.claude/skills/satellite-demo/**)"
+    ]
+  }
+}

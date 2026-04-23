@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Custom File Repositories — Red Hat Satellite</title>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;600;700;900&family=Red+Hat+Text:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0C0C0C;
+  --card: #1A1A1A;
+  --border: #2A2A2A;
+  --text: #E8E8E8;
+  --text-secondary: #B0B0B0;
+  --text-muted: #8A8A8A;
+  --red: #EE0000;
+  --red-light: #FF6060;
+  --red-bg: #2A0F0F;
+  --blue: #4DA3FF;
+  --blue-bg: #0D2240;
+  --green: #7FBF5F;
+  --green-bg: #142A0F;
+  --orange: #FF8C5A;
+  --orange-bg: #2A1A0F;
+  --teal: #5FCECE;
+  --purple: #9B85E0;
+  --yellow: #FFD84D;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Red Hat Text', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  height: 100%;
+  overflow: hidden;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.slide-container {
+  flex: 1;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+
+.slide {
+  display: none;
+  min-height: calc(100vh - 56px);
+  padding: 48px 64px 96px;
+  animation: fadeIn 0.3s ease;
+}
+.slide.active { display: flex; flex-direction: column; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+h1 {
+  font-family: 'Red Hat Display', sans-serif;
+  font-weight: 700;
+  font-size: 2.8rem;
+  line-height: 1.1;
+  margin-bottom: 16px;
+}
+h2 {
+  font-family: 'Red Hat Display', sans-serif;
+  font-weight: 600;
+  font-size: 1.8rem;
+  line-height: 1.2;
+  margin-bottom: 12px;
+}
+h3 {
+  font-family: 'Red Hat Display', sans-serif;
+  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  font-size: 1.2rem;
+  color: var(--text-secondary);
+  margin-bottom: 32px;
+}
+
+.accent { color: var(--red-light); }
+.blue { color: var(--blue); }
+.green { color: var(--green); }
+.orange { color: var(--orange); }
+.teal { color: var(--teal); }
+.purple { color: var(--purple); }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+}
+.card h3 { margin-bottom: 12px; }
+.card p { color: var(--text-secondary); font-size: 0.95rem; }
+.card ul { color: var(--text-secondary); font-size: 0.95rem; padding-left: 20px; }
+.card ul li { margin-bottom: 6px; }
+
+.card-red { border-left: 3px solid var(--red-light); }
+.card-blue { border-left: 3px solid var(--blue); }
+.card-green { border-left: 3px solid var(--green); }
+.card-orange { border-left: 3px solid var(--orange); }
+.card-teal { border-left: 3px solid var(--teal); }
+.card-purple { border-left: 3px solid var(--purple); }
+
+.badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-family: 'Red Hat Display', sans-serif;
+  margin-right: 6px;
+}
+.badge-red { background: var(--red-bg); color: var(--red-light); }
+.badge-blue { background: var(--blue-bg); color: var(--blue); }
+.badge-green { background: var(--green-bg); color: var(--green); }
+.badge-orange { background: var(--orange-bg); color: var(--orange); }
+
+.stat-row {
+  display: flex;
+  gap: 24px;
+  margin: 24px 0;
+}
+.stat {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 28px;
+  text-align: center;
+  flex: 1;
+}
+.stat .number {
+  font-family: 'Red Hat Display', sans-serif;
+  font-weight: 700;
+  font-size: 2.2rem;
+  line-height: 1.1;
+}
+.stat .label {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-top: 4px;
+}
+
+.screenshot-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  margin: 16px 0;
+}
+.screenshot-wrap img {
+  width: 100%;
+  border-radius: 8px;
+  display: block;
+}
+.screenshot-wrap .caption {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  text-align: center;
+  margin-top: 8px;
+  font-style: italic;
+}
+
+.code-block {
+  background: #111;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 20px;
+  font-family: 'Red Hat Mono', monospace;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  overflow-x: auto;
+  margin: 12px 0;
+}
+.code-block .cmd { color: var(--green); }
+.code-block .flag { color: var(--orange); }
+.code-block .str { color: var(--blue); }
+.code-block .comment { color: var(--text-muted); }
+
+.callout {
+  background: var(--red-bg);
+  border: 1px solid #3D1515;
+  border-radius: 12px;
+  padding: 20px 24px;
+  margin: 16px 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.callout-icon {
+  font-size: 1.4rem;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.callout-blue { background: var(--blue-bg); border-color: #1A3A5C; }
+.callout-green { background: var(--green-bg); border-color: #1E3A15; }
+
+.diagram-container {
+  display: flex;
+  justify-content: center;
+  margin: 24px 0;
+}
+.diagram-container svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.title-slide {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.title-slide h1 { font-size: 3.4rem; margin-bottom: 8px; }
+.title-slide .subtitle { font-size: 1.4rem; }
+.title-slide .version-badge {
+  display: inline-block;
+  background: var(--red-bg);
+  border: 1px solid #3D1515;
+  color: var(--red-light);
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  font-family: 'Red Hat Display', sans-serif;
+  font-weight: 600;
+  margin-top: 16px;
+}
+.title-slide .rh-logo {
+  margin-bottom: 32px;
+}
+
+.nav-bar {
+  background: #111;
+  border-top: 1px solid var(--border);
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.nav-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--border);
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+  padding: 0;
+}
+.nav-dot:hover { background: var(--text-muted); }
+.nav-dot.active { background: var(--red-light); transform: scale(1.3); }
+.nav-info {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin-left: 16px;
+  font-family: 'Red Hat Mono', monospace;
+}
+.nav-arrows {
+  display: flex;
+  gap: 8px;
+  margin-right: 16px;
+}
+.nav-arrows button {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  border-radius: 6px;
+  padding: 4px 12px;
+  cursor: pointer;
+  font-family: 'Red Hat Text', sans-serif;
+  font-size: 0.85rem;
+  transition: all 0.2s;
+}
+.nav-arrows button:hover { border-color: var(--text-muted); color: var(--text); }
+
+.file-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+}
+.file-table th {
+  font-family: 'Red Hat Display', sans-serif;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-align: left;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.file-table td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.95rem;
+}
+.file-table tr:last-child td { border-bottom: none; }
+.file-table .fname {
+  font-family: 'Red Hat Mono', monospace;
+  color: var(--blue);
+  font-size: 0.85rem;
+}
+
+.flex-center { display: flex; justify-content: center; align-items: center; }
+.mt-16 { margin-top: 16px; }
+.mt-24 { margin-top: 24px; }
+.mb-16 { margin-bottom: 16px; }
+.mb-24 { margin-bottom: 24px; }
+.flex-1 { flex: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+<div class="slide-container">
+
+<!-- SLIDE 1: Title -->
+<div class="slide title-slide active" id="slide-1">
+  <div class="rh-logo">
+    <svg width="300" height="80" viewBox="0 0 613 165"><defs><style>.rh-hat{fill:#e00}.rh-shadow{fill:#151515;fill-opacity:0.6}.rh-text{fill:#fff}</style></defs><path class="rh-hat" d="M127.47,83.49c12.51,0,30.61-2.58,30.61-17.46a14,14,0,0,0-.31-3.42l-7.45-32.36c-1.72-7.12-3.23-10.35-15.73-16.6C124.89,8.69,103.76.5,97.51.5,91.69.5,90,8,83.06,8c-6.68,0-11.64-5.6-17.89-5.6-6,0-9.91,4.09-12.93,12.5,0,0-8.41,23.72-9.49,27.16A6.43,6.43,0,0,0,42.53,44c0,9.22,36.3,39.45,84.94,39.45M160,72.07c1.73,8.19,1.73,9.05,1.73,10.13,0,14-15.74,21.77-36.43,21.77C78.54,104,37.58,76.6,37.58,58.49a18.45,18.45,0,0,1,1.51-7.33C22.27,52,.5,55,.5,74.22c0,31.48,74.59,70.28,133.65,70.28,45.28,0,56.7-20.48,56.7-36.65,0-12.72-11-27.16-30.83-35.78"/><path class="rh-shadow" d="M160,72.07c1.73,8.19,1.73,9.05,1.73,10.13,0,14-15.74,21.77-36.43,21.77C78.54,104,37.58,76.6,37.58,58.49a18.45,18.45,0,0,1,1.51-7.33l3.66-9.06A6.43,6.43,0,0,0,42.53,44c0,9.22,36.3,39.45,84.94,39.45,12.51,0,30.61-2.58,30.61-17.46a14,14,0,0,0-.31-3.42Z"/><path class="rh-text" d="M579.74,92.8c0,11.89,7.15,17.67,20.19,17.67a52.11,52.11,0,0,0,11.89-1.68V95a24.84,24.84,0,0,1-7.68,1.16c-5.37,0-7.36-1.68-7.36-6.73V68.3h15.56V54.1H596.78v-18l-17,3.68V54.1H568.49V68.3h11.25Zm-53,.32c0-3.68,3.69-5.47,9.26-5.47a43.12,43.12,0,0,1,10.1,1.26v7.15a21.51,21.51,0,0,1-10.63,2.63c-5.46,0-8.73-2.1-8.73-5.57m5.2,17.56c6,0,10.84-1.26,15.36-4.31v3.37h16.82V74.08c0-13.56-9.14-21-24.39-21-8.52,0-16.94,2-26,6.1l6.1,12.52c6.52-2.74,12-4.42,16.83-4.42,7,0,10.62,2.73,10.62,8.31v2.73a49.53,49.53,0,0,0-12.62-1.58c-14.31,0-22.93,6-22.93,16.73,0,9.78,7.78,17.24,20.19,17.24m-92.44-.94h18.09V80.92h30.29v28.82H506V36.12H487.93V64.41H457.64V36.12H439.55ZM370.62,81.87c0-8,6.31-14.1,14.62-14.1A17.22,17.22,0,0,1,397,72.09V91.54A16.36,16.36,0,0,1,385.24,96c-8.2,0-14.62-6.1-14.62-14.09m26.61,27.87h16.83V32.44l-17,3.68V57.05a28.3,28.3,0,0,0-14.2-3.68c-16.19,0-28.92,12.51-28.92,28.5a28.25,28.25,0,0,0,28.4,28.6,25.12,25.12,0,0,0,14.93-4.83ZM320,67c5.36,0,9.88,3.47,11.67,8.83H308.47C310.15,70.3,314.36,67,320,67M291.33,82c0,16.2,13.25,28.82,30.28,28.82,9.36,0,16.2-2.53,23.25-8.42l-11.26-10c-2.63,2.74-6.52,4.21-11.14,4.21a14.39,14.39,0,0,1-13.68-8.83h39.65V83.55c0-17.67-11.88-30.39-28.08-30.39a28.57,28.57,0,0,0-29,28.81M262,51.58c6,0,9.36,3.78,9.36,8.31S268,68.2,262,68.2H244.11V51.58Zm-36,58.16h18.09V82.92h13.77l13.89,26.82H292l-16.2-29.45a22.27,22.27,0,0,0,13.88-20.72c0-13.25-10.41-23.45-26-23.45H226Z"/><text x="226" y="148" fill="#B0B0B0" font-family="Red Hat Display, sans-serif" font-size="30" font-weight="500" letter-spacing="1.5">Satellite</text></svg>
+  </div>
+  <h1>Custom File<br><span class="accent">Repositories</span></h1>
+  <p class="subtitle">Manage, version, and distribute arbitrary files<br>through Satellite's content lifecycle</p>
+  <div class="version-badge">Satellite 6.19</div>
+</div>
+
+<!-- SLIDE 2: The Problem -->
+<div class="slide" id="slide-2">
+  <h2>The Problem: <span class="accent">Scattered Files, No Governance</span></h2>
+  <p class="subtitle">Organizations distribute critical files with no versioning, no audit trail, and no promotion workflow.</p>
+
+  <div class="grid-3 mt-24">
+    <div class="card card-red">
+      <h3>Scripts on NFS Shares</h3>
+      <p>Automation scripts live on shared drives with no version control. A bad edit propagates instantly to every host that mounts the share.</p>
+    </div>
+    <div class="card card-orange">
+      <h3>Certificates via SCP</h3>
+      <p>TLS certificates are manually copied to hosts with scp. Expired or wrong certs cause outages, and there's no central inventory.</p>
+    </div>
+    <div class="card card-purple">
+      <h3>Kickstart Configs in Email</h3>
+      <p>Provisioning templates get passed around in emails and wikis. No single source of truth — each team has a slightly different version.</p>
+    </div>
+  </div>
+
+  <div class="callout mt-24">
+    <div class="callout-icon">&#9888;</div>
+    <div>
+      <strong>The risk:</strong> Without lifecycle governance, untested files reach production. A broken hardening script or an expired CA cert can take down hundreds of hosts in minutes.
+    </div>
+  </div>
+
+  <div class="diagram-container mt-24" id="diagram-problem"></div>
+</div>
+
+<!-- SLIDE 3: The Solution -->
+<div class="slide" id="slide-3">
+  <h2>The Solution: <span class="green">Custom File Repositories</span></h2>
+  <p class="subtitle">Satellite's file-type repositories bring the same lifecycle governance to arbitrary files that you already use for RPM packages.</p>
+
+  <div class="grid-2 mt-24">
+    <div>
+      <div class="card card-green mb-16">
+        <h3>Any File Type</h3>
+        <p>Shell scripts, Ansible playbooks, TLS certificates, GPG keys, kickstart configs, ISOs, tarballs, license files, compliance documents — if it's a file, Satellite can manage it.</p>
+      </div>
+      <div class="card card-blue mb-16">
+        <h3>Content View Integration</h3>
+        <p>File repos are added to Content Views just like RPM repos. Publish a version, promote through Dev, Test, Production — the same workflow your team already knows.</p>
+      </div>
+      <div class="card card-teal">
+        <h3>HTTPS Distribution</h3>
+        <p>Files are served over authenticated HTTPS at predictable URLs. Hosts fetch what they need — no NFS mounts, no SCP, no manual distribution.</p>
+      </div>
+    </div>
+    <div>
+      <div class="diagram-container" id="diagram-solution"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 4: Architecture Diagram -->
+<div class="slide" id="slide-4">
+  <h2>How It Works: <span class="blue">Architecture</span></h2>
+  <p class="subtitle">File repositories live inside Products and flow through Content Views into Lifecycle Environments.</p>
+
+  <div class="diagram-container mt-16" id="diagram-architecture"></div>
+
+  <div class="grid-3 mt-24">
+    <div class="card card-orange">
+      <h3>Product</h3>
+      <p>A logical grouping for related repositories. One product can contain multiple file repos (e.g., "Custom Files" holds scripts, certs, and kickstart configs).</p>
+    </div>
+    <div class="card card-blue">
+      <h3>File Repository</h3>
+      <p>A repository with <code style="color:var(--blue);font-family:'Red Hat Mono',monospace;">content_type: file</code>. Upload files directly or sync from an upstream URL.</p>
+    </div>
+    <div class="card card-green">
+      <h3>Content View</h3>
+      <p>A curated snapshot of repositories. Publishing creates an immutable version; promoting moves it through lifecycle environments.</p>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 5: Demo — Product & Repos Created -->
+<div class="slide" id="slide-5">
+  <h2>Live Demo: <span class="orange">Product &amp; Repositories</span></h2>
+  <p class="subtitle">We created a "Custom Files" product with three file-type repositories on our Satellite 6.19 instance.</p>
+
+  <div class="stat-row">
+    <div class="stat">
+      <div class="number accent">3</div>
+      <div class="label">File Repositories</div>
+    </div>
+    <div class="stat">
+      <div class="number blue">7</div>
+      <div class="label">Files Uploaded</div>
+    </div>
+    <div class="stat">
+      <div class="number green">4</div>
+      <div class="label">Lifecycle Environments</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="screenshot-wrap">
+      <img src="screenshots/01-products-list.png" alt="Products list showing Custom Files">
+      <div class="caption">Products page — "Custom Files" with 3 repositories</div>
+    </div>
+    <div class="screenshot-wrap">
+      <img src="screenshots/03-product-repos.png" alt="Custom Files product repositories">
+      <div class="caption">Custom Files product — repository listing</div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 6: Repository Details -->
+<div class="slide" id="slide-6">
+  <h2>Inside the Repositories: <span class="teal">Uploaded Files</span></h2>
+  <p class="subtitle">Each repository organizes a specific category of files with upload, sync, and HTTPS publishing.</p>
+
+  <div class="grid-3 mt-16">
+    <div>
+      <h3 class="blue mb-16">Automation Scripts</h3>
+      <table class="file-table card">
+        <tr><th>File</th><th>Purpose</th></tr>
+        <tr><td class="fname">setup-monitoring.sh</td><td>Install Prometheus node exporter</td></tr>
+        <tr><td class="fname">harden-ssh.sh</td><td>CIS-compliant SSH hardening</td></tr>
+        <tr><td class="fname">compliance-audit.sh</td><td>OpenSCAP DISA STIG scan</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3 class="green mb-16">TLS Certificates</h3>
+      <table class="file-table card">
+        <tr><th>File</th><th>Purpose</th></tr>
+        <tr><td class="fname">internal-ca.pem</td><td>Internal CA root certificate</td></tr>
+        <tr><td class="fname">wildcard-app.pem</td><td>Wildcard cert for *.apps.acme</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3 class="orange mb-16">Kickstart Configs</h3>
+      <table class="file-table card">
+        <tr><th>File</th><th>Purpose</th></tr>
+        <tr><td class="fname">ks-webserver.cfg</td><td>RHEL 10 web server build</td></tr>
+        <tr><td class="fname">ks-database.cfg</td><td>RHEL 10 database server build</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-2 mt-24">
+    <div class="screenshot-wrap">
+      <img src="screenshots/04-repo-automation-scripts.png" alt="Automation Scripts repository">
+      <div class="caption">Automation Scripts repo — 3 files, published via HTTPS</div>
+    </div>
+    <div class="screenshot-wrap">
+      <img src="screenshots/06-repo-kickstart.png" alt="Kickstart Configs repository">
+      <div class="caption">Kickstart Configs repo — 2 provisioning templates</div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 7: Content View & Lifecycle -->
+<div class="slide" id="slide-7">
+  <h2>Lifecycle Governance: <span class="green">Publish &amp; Promote</span></h2>
+  <p class="subtitle">Files flow through the same Content View lifecycle as RPM packages — version, promote, gate.</p>
+
+  <div class="diagram-container mt-16" id="diagram-lifecycle"></div>
+
+  <div class="grid-2 mt-24">
+    <div class="screenshot-wrap">
+      <img src="screenshots/09-cv-versions.png" alt="Content View versions">
+      <div class="caption">Custom-Files-CV — Version 1.0 promoted to all environments (7 files)</div>
+    </div>
+    <div class="screenshot-wrap">
+      <img src="screenshots/10-lifecycle-envs.png" alt="Lifecycle environments">
+      <div class="caption">Lifecycle Environment Paths — Library through Production</div>
+    </div>
+  </div>
+
+  <div class="callout callout-green mt-16">
+    <div class="callout-icon">&#10003;</div>
+    <div>
+      <strong>Immutable versions:</strong> Each published Content View version is a snapshot. You can roll back to any prior version instantly — no guessing which files were in production last Tuesday.
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 8: How Hosts Access Files -->
+<div class="slide" id="slide-8">
+  <h2>Host Access: <span class="blue">Predictable HTTPS URLs</span></h2>
+  <p class="subtitle">Registered hosts access files at environment-specific URLs — no shared drives, no manual copies.</p>
+
+  <div class="diagram-container mt-16" id="diagram-access"></div>
+
+  <div class="card mt-24" style="max-width:900px; margin-left:auto; margin-right:auto;">
+    <h3 class="mb-16">URL Pattern</h3>
+    <div class="code-block">
+<span class="comment"># Base URL pattern for file content</span>
+https://satellite.example.com/pulp/content/<span class="str">{org}</span>/<span class="str">{environment}</span>/<span class="str">{content_view}</span>/custom/<span class="str">{product}</span>/<span class="str">{repo}</span>/
+
+<span class="comment"># Example: fetch the SSH hardening script for Production hosts</span>
+<span class="cmd">curl</span> <span class="flag">-O</span> https://satellite.lab/pulp/content/<span class="str">Acme_Org</span>/<span class="str">Production</span>/<span class="str">Custom-Files-CV</span>/custom/<span class="str">Custom_Files</span>/<span class="str">Automation_Scripts</span>/<span class="str">harden-ssh.sh</span>
+    </div>
+  </div>
+
+  <div class="grid-2 mt-24">
+    <div class="callout callout-blue">
+      <div class="callout-icon">&#128274;</div>
+      <div>
+        <strong>Subscription-based access:</strong> Only hosts registered with a matching activation key and content view can access the files. No anonymous downloads.
+      </div>
+    </div>
+    <div class="callout callout-green">
+      <div class="callout-icon">&#127760;</div>
+      <div>
+        <strong>Capsule distribution:</strong> File content syncs to Capsule servers at remote sites, reducing WAN traffic and providing local access for distributed hosts.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 9: Creating via CLI & API -->
+<div class="slide" id="slide-9">
+  <h2>Automation: <span class="purple">CLI &amp; API</span></h2>
+  <p class="subtitle">Integrate file repository management into your CI/CD pipelines and automation workflows.</p>
+
+  <div class="grid-2 mt-24">
+    <div>
+      <h3 class="purple mb-16">Hammer CLI</h3>
+      <div class="code-block">
+<span class="comment"># Create a product</span>
+<span class="cmd">hammer</span> product create \
+  <span class="flag">--name</span> <span class="str">"Custom Files"</span> \
+  <span class="flag">--organization</span> <span class="str">"Acme Org"</span>
+
+<span class="comment"># Create a file-type repository</span>
+<span class="cmd">hammer</span> repository create \
+  <span class="flag">--name</span> <span class="str">"Automation Scripts"</span> \
+  <span class="flag">--product</span> <span class="str">"Custom Files"</span> \
+  <span class="flag">--content-type</span> <span class="str">file</span> \
+  <span class="flag">--organization</span> <span class="str">"Acme Org"</span>
+
+<span class="comment"># Upload a file</span>
+<span class="cmd">hammer</span> repository upload-content \
+  <span class="flag">--name</span> <span class="str">"Automation Scripts"</span> \
+  <span class="flag">--product</span> <span class="str">"Custom Files"</span> \
+  <span class="flag">--organization</span> <span class="str">"Acme Org"</span> \
+  <span class="flag">--path</span> <span class="str">./harden-ssh.sh</span>
+      </div>
+    </div>
+    <div>
+      <h3 class="blue mb-16">REST API</h3>
+      <div class="code-block">
+<span class="comment"># Create a file-type repository</span>
+<span class="cmd">curl</span> <span class="flag">-X POST</span> \
+  <span class="flag">-H</span> <span class="str">"Content-Type: application/json"</span> \
+  <span class="flag">-d</span> '{
+    <span class="str">"name"</span>: <span class="str">"Automation Scripts"</span>,
+    <span class="str">"product_id"</span>: 358,
+    <span class="str">"content_type"</span>: <span class="str">"file"</span>
+  }' \
+  https://satellite.lab/katello/api/v2\
+/repositories
+
+<span class="comment"># Upload a file</span>
+<span class="cmd">curl</span> <span class="flag">-X POST</span> \
+  <span class="flag">-F</span> <span class="str">"content=@harden-ssh.sh"</span> \
+  https://satellite.lab/katello/api/v2\
+/repositories/20/upload_content
+      </div>
+    </div>
+  </div>
+
+  <div class="callout callout-blue mt-24">
+    <div class="callout-icon">&#9881;</div>
+    <div>
+      <strong>CI/CD integration:</strong> Add file upload and CV publish/promote steps to your Jenkins, GitLab CI, or GitHub Actions pipeline. Every merged PR can automatically push updated scripts to Satellite.
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 10: Best Practices -->
+<div class="slide" id="slide-10">
+  <h2>Best Practices: <span class="orange">Getting It Right</span></h2>
+  <p class="subtitle">Design your file repository strategy for clarity, scalability, and governance.</p>
+
+  <div class="grid-2 mt-24">
+    <div>
+      <div class="card card-green mb-16">
+        <h3>Organize by Purpose</h3>
+        <ul>
+          <li>One <strong>Product</strong> per logical grouping</li>
+          <li>Separate repos for scripts, certs, configs</li>
+          <li>Keep repos granular so Content Views stay focused</li>
+          <li>Use descriptive names: "TLS Certificates" not "misc-files"</li>
+        </ul>
+      </div>
+      <div class="card card-blue mb-16">
+        <h3>Automate Uploads</h3>
+        <ul>
+          <li>Use Hammer or the API in CI/CD pipelines</li>
+          <li>Trigger on git push — don't rely on manual uploads</li>
+          <li>Include publish + promote steps in automation</li>
+          <li>Version filenames when needed (e.g., <code style="color:var(--blue);font-family:'Red Hat Mono',monospace;">ca-2026.pem</code>)</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="card card-orange mb-16">
+        <h3>Plan for Storage</h3>
+        <ul>
+          <li>Large ISOs consume significant disk on <code style="color:var(--orange);font-family:'Red Hat Mono',monospace;">/var/lib/pulp</code></li>
+          <li>Each CV version retains a full snapshot</li>
+          <li>Prune old CV versions regularly</li>
+          <li>Monitor Capsule storage for synced repos</li>
+        </ul>
+      </div>
+      <div class="card card-purple mb-16">
+        <h3>Governance Rules</h3>
+        <ul>
+          <li>Never promote directly to Production — always gate through Dev/Test</li>
+          <li>Use Content View filters if you need to exclude specific files</li>
+          <li>Document your promotion approval process</li>
+          <li>Leverage Satellite's audit log for compliance</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="diagram-container mt-16" id="diagram-bestpractices"></div>
+</div>
+
+<!-- SLIDE 11: Business Value -->
+<div class="slide" id="slide-11">
+  <h2>Business Value: <span class="accent">Why It Matters</span></h2>
+  <p class="subtitle">Custom file repositories transform ad-hoc file distribution into a governed, auditable process.</p>
+
+  <div class="grid-2 mt-24">
+    <div class="card card-red mb-16">
+      <h3>Single Source of Truth</h3>
+      <p>All content — RPMs, containers, and arbitrary files — managed in one platform. No more hunting for the "latest version" across NFS shares, wikis, and email attachments.</p>
+    </div>
+    <div class="card card-green mb-16">
+      <h3>Change Control &amp; Auditability</h3>
+      <p>Every file change goes through the publish/promote pipeline. Content View versions create an immutable audit trail — you can prove exactly what was deployed and when.</p>
+    </div>
+    <div class="card card-blue mb-16">
+      <h3>Reduced Risk</h3>
+      <p>Promotion gating means untested scripts and certificates never reach production hosts. Rollback is instant — just promote the previous CV version.</p>
+    </div>
+    <div class="card card-orange mb-16">
+      <h3>Operational Efficiency</h3>
+      <p>Hosts pull files automatically via HTTPS. No manual SCP sessions, no NFS mount debugging, no stale file syndrome. One workflow for all content types.</p>
+    </div>
+  </div>
+
+  <div class="stat-row mt-16">
+    <div class="stat">
+      <div class="number accent">1</div>
+      <div class="label">Platform for All Content</div>
+    </div>
+    <div class="stat">
+      <div class="number green">100%</div>
+      <div class="label">Auditable Changes</div>
+    </div>
+    <div class="stat">
+      <div class="number blue">0</div>
+      <div class="label">Manual File Copies</div>
+    </div>
+    <div class="stat">
+      <div class="number orange">&lt;1 min</div>
+      <div class="label">Rollback Time</div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 12: Summary -->
+<div class="slide title-slide" id="slide-12">
+  <div class="rh-logo">
+    <svg width="300" height="80" viewBox="0 0 613 165"><defs><style>.rh-hat2{fill:#e00}.rh-shadow2{fill:#151515;fill-opacity:0.6}.rh-text2{fill:#fff}</style></defs><path class="rh-hat2" d="M127.47,83.49c12.51,0,30.61-2.58,30.61-17.46a14,14,0,0,0-.31-3.42l-7.45-32.36c-1.72-7.12-3.23-10.35-15.73-16.6C124.89,8.69,103.76.5,97.51.5,91.69.5,90,8,83.06,8c-6.68,0-11.64-5.6-17.89-5.6-6,0-9.91,4.09-12.93,12.5,0,0-8.41,23.72-9.49,27.16A6.43,6.43,0,0,0,42.53,44c0,9.22,36.3,39.45,84.94,39.45M160,72.07c1.73,8.19,1.73,9.05,1.73,10.13,0,14-15.74,21.77-36.43,21.77C78.54,104,37.58,76.6,37.58,58.49a18.45,18.45,0,0,1,1.51-7.33C22.27,52,.5,55,.5,74.22c0,31.48,74.59,70.28,133.65,70.28,45.28,0,56.7-20.48,56.7-36.65,0-12.72-11-27.16-30.83-35.78"/><path class="rh-shadow2" d="M160,72.07c1.73,8.19,1.73,9.05,1.73,10.13,0,14-15.74,21.77-36.43,21.77C78.54,104,37.58,76.6,37.58,58.49a18.45,18.45,0,0,1,1.51-7.33l3.66-9.06A6.43,6.43,0,0,0,42.53,44c0,9.22,36.3,39.45,84.94,39.45,12.51,0,30.61-2.58,30.61-17.46a14,14,0,0,0-.31-3.42Z"/><path class="rh-text2" d="M579.74,92.8c0,11.89,7.15,17.67,20.19,17.67a52.11,52.11,0,0,0,11.89-1.68V95a24.84,24.84,0,0,1-7.68,1.16c-5.37,0-7.36-1.68-7.36-6.73V68.3h15.56V54.1H596.78v-18l-17,3.68V54.1H568.49V68.3h11.25Zm-53,.32c0-3.68,3.69-5.47,9.26-5.47a43.12,43.12,0,0,1,10.1,1.26v7.15a21.51,21.51,0,0,1-10.63,2.63c-5.46,0-8.73-2.1-8.73-5.57m5.2,17.56c6,0,10.84-1.26,15.36-4.31v3.37h16.82V74.08c0-13.56-9.14-21-24.39-21-8.52,0-16.94,2-26,6.1l6.1,12.52c6.52-2.74,12-4.42,16.83-4.42,7,0,10.62,2.73,10.62,8.31v2.73a49.53,49.53,0,0,0-12.62-1.58c-14.31,0-22.93,6-22.93,16.73,0,9.78,7.78,17.24,20.19,17.24m-92.44-.94h18.09V80.92h30.29v28.82H506V36.12H487.93V64.41H457.64V36.12H439.55ZM370.62,81.87c0-8,6.31-14.1,14.62-14.1A17.22,17.22,0,0,1,397,72.09V91.54A16.36,16.36,0,0,1,385.24,96c-8.2,0-14.62-6.1-14.62-14.09m26.61,27.87h16.83V32.44l-17,3.68V57.05a28.3,28.3,0,0,0-14.2-3.68c-16.19,0-28.92,12.51-28.92,28.5a28.25,28.25,0,0,0,28.4,28.6,25.12,25.12,0,0,0,14.93-4.83ZM320,67c5.36,0,9.88,3.47,11.67,8.83H308.47C310.15,70.3,314.36,67,320,67M291.33,82c0,16.2,13.25,28.82,30.28,28.82,9.36,0,16.2-2.53,23.25-8.42l-11.26-10c-2.63,2.74-6.52,4.21-11.14,4.21a14.39,14.39,0,0,1-13.68-8.83h39.65V83.55c0-17.67-11.88-30.39-28.08-30.39a28.57,28.57,0,0,0-29,28.81M262,51.58c6,0,9.36,3.78,9.36,8.31S268,68.2,262,68.2H244.11V51.58Zm-36,58.16h18.09V82.92h13.77l13.89,26.82H292l-16.2-29.45a22.27,22.27,0,0,0,13.88-20.72c0-13.25-10.41-23.45-26-23.45H226Z"/><text x="226" y="148" fill="#B0B0B0" font-family="Red Hat Display, sans-serif" font-size="30" font-weight="500" letter-spacing="1.5">Satellite</text></svg>
+  </div>
+  <h1>Custom File Repositories</h1>
+  <p class="subtitle" style="max-width:600px;">
+    Manage any file with the same lifecycle governance<br>you use for RPM packages.<br><br>
+    <span class="accent">One platform. One workflow. Full control.</span>
+  </p>
+  <div style="display:flex; gap:12px; margin-top:24px;">
+    <span class="badge badge-red">Scripts</span>
+    <span class="badge badge-green">Certificates</span>
+    <span class="badge badge-blue">Kickstart Configs</span>
+    <span class="badge badge-orange">ISOs &amp; Tarballs</span>
+  </div>
+</div>
+
+</div><!-- end slide-container -->
+
+<!-- Navigation Bar -->
+<div class="nav-bar">
+  <div class="nav-arrows">
+    <button onclick="prevSlide()" title="Previous (Left Arrow)">&#8592; Prev</button>
+    <button onclick="nextSlide()" title="Next (Right Arrow)">Next &#8594;</button>
+  </div>
+  <div id="nav-dots"></div>
+  <div class="nav-info" id="nav-info">1 / 12</div>
+</div>
+</div><!-- end app -->
+
+<script>
+// --- SVG Diagram Helpers ---
+function svgBox(x, y, w, h, label, sub, fill, stroke, textColor, rx) {
+  rx = rx || 8;
+  textColor = textColor || '#E8E8E8';
+  let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+  if (label) {
+    s += `<text x="${x + w/2}" y="${y + (sub ? h/2 - 6 : h/2 + 5)}" fill="${textColor}" font-family="Red Hat Display, sans-serif" font-size="13" font-weight="600" text-anchor="middle">${label}</text>`;
+  }
+  if (sub) {
+    s += `<text x="${x + w/2}" y="${y + h/2 + 12}" fill="${textColor}99" font-family="Red Hat Text, sans-serif" font-size="10" text-anchor="middle">${sub}</text>`;
+  }
+  return s;
+}
+
+function svgArrow(x1, y1, x2, y2, color, dashed) {
+  color = color || '#8A8A8A';
+  const dash = dashed ? ' stroke-dasharray="6,4"' : '';
+  const id = 'ah' + Math.random().toString(36).substr(2, 6);
+  let s = `<defs><marker id="${id}" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="${color}"/></marker></defs>`;
+  s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="1.5"${dash} marker-end="url(#${id})"/>`;
+  return s;
+}
+
+function svgLabel(x, y, text, color, size) {
+  color = color || '#B0B0B0';
+  size = size || 11;
+  return `<text x="${x}" y="${y}" fill="${color}" font-family="Red Hat Text, sans-serif" font-size="${size}" text-anchor="middle">${text}</text>`;
+}
+
+// --- Build Diagrams ---
+function buildDiagrams() {
+  // Problem diagram
+  const prob = document.getElementById('diagram-problem');
+  if (prob) {
+    let svg = `<svg width="700" height="160" viewBox="0 0 700 160">`;
+    svg += svgBox(10, 20, 120, 50, 'NFS Share', 'scripts/', '#2A1A0F', '#FF8C5A', '#FF8C5A');
+    svg += svgBox(10, 90, 120, 50, 'SCP / Email', 'certs, configs', '#2A0F0F', '#FF6060', '#FF6060');
+    svg += svgArrow(130, 45, 200, 45, '#FF8C5A');
+    svg += svgArrow(130, 115, 200, 80, '#FF6060', true);
+    svg += svgBox(200, 30, 100, 60, 'Host A', '', '#1A1A1A', '#2A2A2A');
+    svg += svgArrow(130, 45, 340, 45, '#FF8C5A');
+    svg += svgArrow(130, 115, 340, 80, '#FF6060', true);
+    svg += svgBox(340, 30, 100, 60, 'Host B', '', '#1A1A1A', '#2A2A2A');
+    svg += svgArrow(130, 45, 480, 45, '#FF8C5A');
+    svg += svgArrow(130, 115, 480, 80, '#FF6060', true);
+    svg += svgBox(480, 30, 100, 60, 'Host C', '', '#1A1A1A', '#2A2A2A');
+    svg += svgBox(600, 30, 90, 60, 'No versioning', 'No audit trail', '#2A0F0F', '#FF6060', '#FF6060');
+    svg += svgLabel(350, 150, 'Ad-hoc distribution — no lifecycle governance', '#8A8A8A', 12);
+    svg += `</svg>`;
+    prob.innerHTML = svg;
+  }
+
+  // Solution diagram
+  const sol = document.getElementById('diagram-solution');
+  if (sol) {
+    let svg = `<svg width="400" height="360" viewBox="0 0 400 360">`;
+    svg += svgBox(120, 10, 160, 44, 'Upload Files', '', '#1A1A1A', '#4DA3FF', '#4DA3FF');
+    svg += svgArrow(200, 54, 200, 80, '#4DA3FF');
+    svg += svgBox(80, 80, 240, 50, 'File Repository', 'content_type: file', '#0D2240', '#4DA3FF', '#4DA3FF');
+    svg += svgArrow(200, 130, 200, 155, '#7FBF5F');
+    svg += svgBox(80, 155, 240, 50, 'Content View', 'publish → version 1.0', '#142A0F', '#7FBF5F', '#7FBF5F');
+    svg += svgArrow(200, 205, 200, 230, '#FF8C5A');
+    svg += svgBox(20, 230, 90, 44, 'Dev', '', '#142A0F', '#7FBF5F', '#7FBF5F');
+    svg += svgArrow(110, 252, 145, 252, '#FF8C5A');
+    svg += svgBox(145, 230, 110, 44, 'Testing', '', '#2A1A0F', '#FF8C5A', '#FF8C5A');
+    svg += svgArrow(255, 252, 290, 252, '#FF8C5A');
+    svg += svgBox(290, 230, 100, 44, 'Production', '', '#2A0F0F', '#FF6060', '#FF6060');
+    svg += svgArrow(200, 274, 200, 300, '#5FCECE');
+    svg += svgBox(80, 300, 240, 44, 'Hosts Fetch via HTTPS', '', '#1A2A2A', '#5FCECE', '#5FCECE');
+    svg += `</svg>`;
+    sol.innerHTML = svg;
+  }
+
+  // Architecture diagram
+  const arch = document.getElementById('diagram-architecture');
+  if (arch) {
+    let svg = `<svg width="900" height="300" viewBox="0 0 900 300">`;
+    // Product
+    svg += `<rect x="20" y="20" width="340" height="260" rx="12" fill="none" stroke="#FF8C5A" stroke-width="1.5" stroke-dasharray="6,4"/>`;
+    svg += svgLabel(190, 15, 'Product: Custom Files', '#FF8C5A', 13);
+    // Repos inside product
+    svg += svgBox(40, 45, 140, 60, 'Automation', 'Scripts (3 files)', '#2A1A0F', '#FF8C5A', '#E8E8E8');
+    svg += svgBox(200, 45, 140, 60, 'TLS Certificates', '(2 files)', '#2A1A0F', '#FF8C5A', '#E8E8E8');
+    svg += svgBox(120, 130, 140, 60, 'Kickstart Configs', '(2 files)', '#2A1A0F', '#FF8C5A', '#E8E8E8');
+    // Arrow to CV
+    svg += svgArrow(360, 140, 420, 140, '#4DA3FF');
+    svg += svgLabel(390, 130, 'add', '#4DA3FF', 10);
+    // Content View
+    svg += svgBox(420, 100, 170, 80, 'Custom-Files-CV', 'Version 1.0 · 7 files', '#0D2240', '#4DA3FF', '#4DA3FF');
+    // Arrow to lifecycle
+    svg += svgArrow(590, 140, 640, 140, '#7FBF5F');
+    svg += svgLabel(615, 130, 'promote', '#7FBF5F', 10);
+    // Lifecycle environments
+    svg += svgBox(640, 40, 110, 44, 'Library', '', '#1A1A1A', '#2A2A2A', '#8A8A8A');
+    svg += svgBox(640, 100, 110, 44, 'Development', '', '#142A0F', '#7FBF5F', '#7FBF5F');
+    svg += svgBox(640, 160, 110, 44, 'Testing', '', '#2A1A0F', '#FF8C5A', '#FF8C5A');
+    svg += svgBox(640, 220, 110, 44, 'Production', '', '#2A0F0F', '#FF6060', '#FF6060');
+    svg += svgArrow(695, 84, 695, 100, '#7FBF5F');
+    svg += svgArrow(695, 144, 695, 160, '#FF8C5A');
+    svg += svgArrow(695, 204, 695, 220, '#FF6060');
+    // Hosts
+    svg += svgArrow(750, 242, 810, 242, '#5FCECE');
+    svg += svgBox(810, 210, 80, 36, 'Host 1', '', '#1A2A2A', '#5FCECE', '#5FCECE');
+    svg += svgBox(810, 254, 80, 36, 'Host 2', '', '#1A2A2A', '#5FCECE', '#5FCECE');
+    svg += svgLabel(850, 204, 'HTTPS', '#5FCECE', 10);
+    svg += `</svg>`;
+    arch.innerHTML = svg;
+  }
+
+  // Lifecycle diagram
+  const lc = document.getElementById('diagram-lifecycle');
+  if (lc) {
+    let svg = `<svg width="860" height="180" viewBox="0 0 860 180">`;
+    // Upload
+    svg += svgBox(10, 50, 120, 60, 'Upload Files', '7 files', '#1A1A1A', '#4DA3FF', '#4DA3FF');
+    svg += svgArrow(130, 80, 170, 80, '#4DA3FF');
+    // CV
+    svg += svgBox(170, 50, 130, 60, 'Publish CV', 'Version 1.0', '#0D2240', '#4DA3FF', '#4DA3FF');
+    svg += svgArrow(300, 80, 340, 80, '#7FBF5F');
+    // Library
+    svg += svgBox(340, 50, 100, 60, 'Library', 'Snapshot', '#1A1A1A', '#8A8A8A', '#8A8A8A');
+    svg += svgArrow(440, 80, 480, 80, '#7FBF5F');
+    // Dev
+    svg += svgBox(480, 50, 100, 60, 'Development', 'Promote', '#142A0F', '#7FBF5F', '#7FBF5F');
+    svg += svgArrow(580, 80, 620, 80, '#FF8C5A');
+    // Testing
+    svg += svgBox(620, 50, 100, 60, 'Testing', 'Validate', '#2A1A0F', '#FF8C5A', '#FF8C5A');
+    svg += svgArrow(720, 80, 760, 80, '#FF6060');
+    // Production
+    svg += svgBox(760, 50, 100, 60, 'Production', 'Release', '#2A0F0F', '#FF6060', '#FF6060');
+    // Labels
+    svg += svgLabel(430, 150, 'Each promotion creates an immutable, auditable record', '#8A8A8A', 12);
+    // Badges
+    svg += `<rect x="350" y="120" width="60" height="18" rx="9" fill="#142A0F" stroke="#7FBF5F" stroke-width="1"/>`;
+    svg += svgLabel(380, 133, 'v1.0', '#7FBF5F', 10);
+    svg += `<rect x="500" y="120" width="60" height="18" rx="9" fill="#142A0F" stroke="#7FBF5F" stroke-width="1"/>`;
+    svg += svgLabel(530, 133, 'v1.0', '#7FBF5F', 10);
+    svg += `<rect x="640" y="120" width="60" height="18" rx="9" fill="#2A1A0F" stroke="#FF8C5A" stroke-width="1"/>`;
+    svg += svgLabel(670, 133, 'v1.0', '#FF8C5A', 10);
+    svg += `<rect x="775" y="120" width="60" height="18" rx="9" fill="#2A0F0F" stroke="#FF6060" stroke-width="1"/>`;
+    svg += svgLabel(805, 133, 'v1.0', '#FF6060', 10);
+    svg += `</svg>`;
+    lc.innerHTML = svg;
+  }
+
+  // Access diagram
+  const acc = document.getElementById('diagram-access');
+  if (acc) {
+    let svg = `<svg width="800" height="200" viewBox="0 0 800 200">`;
+    // Satellite server
+    svg += svgBox(20, 50, 200, 80, 'Red Hat Satellite', 'pulp/content/...', '#2A0F0F', '#FF6060', '#FF6060');
+    // Capsule
+    svg += svgBox(300, 10, 160, 60, 'Capsule Server', 'Remote Site A', '#0D2240', '#4DA3FF', '#4DA3FF');
+    svg += svgArrow(220, 70, 300, 40, '#4DA3FF', true);
+    svg += svgLabel(260, 45, 'sync', '#4DA3FF', 10);
+    // Hosts from Capsule
+    svg += svgArrow(460, 40, 520, 40, '#5FCECE');
+    svg += svgBox(520, 15, 110, 50, 'Remote Hosts', 'curl / wget', '#1A2A2A', '#5FCECE', '#5FCECE');
+    // Direct hosts
+    svg += svgBox(300, 120, 160, 60, 'Direct Hosts', 'Same datacenter', '#142A0F', '#7FBF5F', '#7FBF5F');
+    svg += svgArrow(220, 100, 300, 150, '#7FBF5F');
+    svg += svgLabel(260, 140, 'HTTPS', '#7FBF5F', 10);
+    // URL example
+    svg += `<rect x="520" y="100" width="270" height="80" rx="8" fill="#111" stroke="#2A2A2A" stroke-width="1"/>`;
+    svg += `<text x="535" y="125" fill="#8A8A8A" font-family="Red Hat Mono, monospace" font-size="9">GET /pulp/content/</text>`;
+    svg += `<text x="535" y="142" fill="#4DA3FF" font-family="Red Hat Mono, monospace" font-size="9">Acme_Org/Production/</text>`;
+    svg += `<text x="535" y="159" fill="#7FBF5F" font-family="Red Hat Mono, monospace" font-size="9">Custom-Files-CV/custom/</text>`;
+    svg += `<text x="535" y="176" fill="#FF8C5A" font-family="Red Hat Mono, monospace" font-size="9">Custom_Files/Automation_Scripts/</text>`;
+    svg += `</svg>`;
+    acc.innerHTML = svg;
+  }
+
+  // Best practices diagram
+  const bp = document.getElementById('diagram-bestpractices');
+  if (bp) {
+    let svg = `<svg width="800" height="120" viewBox="0 0 800 120">`;
+    svg += svgBox(10, 30, 140, 55, 'Git Push', 'scripts updated', '#1A1A1A', '#9B85E0', '#9B85E0');
+    svg += svgArrow(150, 57, 190, 57, '#9B85E0');
+    svg += svgBox(190, 30, 140, 55, 'CI Pipeline', 'hammer upload', '#1A1A1A', '#9B85E0', '#9B85E0');
+    svg += svgArrow(330, 57, 370, 57, '#4DA3FF');
+    svg += svgBox(370, 30, 140, 55, 'Publish CV', 'new version', '#0D2240', '#4DA3FF', '#4DA3FF');
+    svg += svgArrow(510, 57, 550, 57, '#7FBF5F');
+    svg += svgBox(550, 30, 100, 55, 'Dev', 'auto-promote', '#142A0F', '#7FBF5F', '#7FBF5F');
+    svg += svgArrow(650, 57, 690, 57, '#FF8C5A');
+    svg += svgBox(690, 30, 100, 55, 'Prod', 'manual gate', '#2A0F0F', '#FF6060', '#FF6060');
+    svg += svgLabel(400, 110, 'Automated pipeline — from git commit to governed deployment', '#8A8A8A', 12);
+    svg += `</svg>`;
+    bp.innerHTML = svg;
+  }
+}
+
+// --- Navigation ---
+const totalSlides = 12;
+let currentSlide = 1;
+
+function showSlide(n) {
+  if (n < 1 || n > totalSlides) return;
+  document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+  document.getElementById('slide-' + n).classList.add('active');
+  currentSlide = n;
+  updateNav();
+  document.querySelector('.slide-container').scrollTop = 0;
+}
+
+function nextSlide() { showSlide(currentSlide + 1); }
+function prevSlide() { showSlide(currentSlide - 1); }
+
+function updateNav() {
+  document.querySelectorAll('.nav-dot').forEach((dot, i) => {
+    dot.classList.toggle('active', i + 1 === currentSlide);
+  });
+  document.getElementById('nav-info').textContent = currentSlide + ' / ' + totalSlides;
+}
+
+function buildNav() {
+  const container = document.getElementById('nav-dots');
+  for (let i = 1; i <= totalSlides; i++) {
+    const dot = document.createElement('button');
+    dot.className = 'nav-dot' + (i === 1 ? ' active' : '');
+    dot.title = 'Slide ' + i;
+    dot.onclick = () => showSlide(i);
+    container.appendChild(dot);
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); showSlide(1); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); showSlide(totalSlides); }
+  else if (e.key >= '1' && e.key <= '9') { showSlide(parseInt(e.key)); }
+  else if (e.key === '0') { showSlide(10); }
+});
+
+// Init
+buildNav();
+buildDiagrams();
+</script>
+</body>
+</html>
